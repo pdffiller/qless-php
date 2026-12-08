@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 ### Changes
+- Move to `predis/predis` 3. Versions 1 and 2 are not supported any more: `Predis\PubSub\Consumer` is `Predis\Consumer\PubSub\Consumer` in version 3
+- Move to `seld/signal-handler` 2
+- `Qless\Signals\SignalHandler` does not extend `Seld\Signal\SignalHandler` any more, because that class is `final` in version 2. `create()`, `unregister()`, `sigName()` and `KNOWN_SIGNALS` work as before, and the `create()` callback still gets the signal number and the signal name
+- `SignalHandler::create()` keeps the handler that it creates. seld/signal-handler 2 stops handling the signals when the handler object is destroyed
+
+## [4.0.0] - 2026-03-24
+### Changes
 - Add PHP 8.5 support
 - Drop PHP 7.1-7.4 support and declare PHP 8.0+ as the minimum supported version
 

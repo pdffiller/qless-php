@@ -32,10 +32,10 @@
         "ext-sockets": "*",
         "ext-intl": "*",
         "monolog/monolog": "^1.23 || ^2.0 || ^3.0",
-        "predis/predis": "^1.1.10  || ^2.0",
+        "predis/predis": "^3.0",
         "psr/log": "^1 || ^2 || ^3",
         "ramsey/uuid": "^3.7 || ^4",
-        "seld/signal-handler": "1.1.*"
+        "seld/signal-handler": "^2.0"
     },
     "conflict": {
         "contatta/qless-php": "*"
