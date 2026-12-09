@@ -9,7 +9,7 @@ use Seld\Signal\SignalHandler as BaseHandler;
  * Qless\Signals\SignalHandler
  *
  * seld/signal-handler 2 holds each handler through a weak reference and stops listening when the
- * handler object dies. This class keeps the handler it creates, so the signals of a worker stay
+ * handler object dies. This class keeps every handler it creates, so the signals of a worker stay
  * handled until unregister().
  *
  * @package Qless\Signals
@@ -25,13 +25,18 @@ class SignalHandler
         SIGCONT,
     ];
 
-    /** @var BaseHandler|null */
-    private static $handler = null;
+    /**
+     * The handlers that create() made since the last unregister(), oldest first.
+     *
+     * @var list<array{handler: BaseHandler, signals: list<int>, callback: LoggerInterface|callable|null}>
+     */
+    private static $registrations = [];
 
     /**
      * Register a handler for the signals.
      *
-     * The callback gets the signal number and the signal name, as in seld/signal-handler 1.
+     * The callback gets the signal number and the signal name, as in seld/signal-handler 1. Handlers from
+     * earlier calls stay registered. When two handlers listen to the same signal, the newer one gets it.
      *
      * @param  string[]|int[]|null                                     $signals
      * @param  LoggerInterface|callable(int, string): void|null       $loggerOrCallback
@@ -39,8 +44,6 @@ class SignalHandler
      */
     public static function create(?array $signals = null, $loggerOrCallback = null): BaseHandler
     {
-        self::releaseHandler();
-
         if (is_callable($loggerOrCallback)) {
             $callback = $loggerOrCallback;
             $loggerOrCallback = static function (string $signalName) use ($callback): void {
@@ -48,35 +51,38 @@ class SignalHandler
             };
         }
 
-        self::$handler = BaseHandler::create(self::knownSignals($signals), $loggerOrCallback);
+        $signals = self::signalNumbers($signals ?? [SIGINT, SIGTERM]);
+        $handler = BaseHandler::create($signals, $loggerOrCallback);
 
-        return self::$handler;
+        self::$registrations[] = [
+            'handler'  => $handler,
+            'signals'  => $signals,
+            'callback' => $loggerOrCallback,
+        ];
+
+        return $handler;
     }
 
     /**
-     * Clear all previously registered signal handlers.
+     * Clear the signal handlers.
+     *
+     * Without a list, this clears every handler and resets KNOWN_SIGNALS. With a list, the other signals
+     * stay handled, and the handlers that create() returned for them are replaced.
      *
      * @param  string[]|int[]|null $signals
      * @return void
      */
     public static function unregister(?array $signals = null): void
     {
-        self::releaseHandler();
-
         if (empty($signals)) {
+            self::release(self::$registrations);
+            self::$registrations = [];
             $signals = self::KNOWN_SIGNALS;
+        } else {
+            self::removeSignals(self::signalNumbers($signals));
         }
 
-        foreach ($signals as $signal) {
-            if (is_string($signal)) {
-                // skip missing signals, for example OSX does not have all signals
-                if (!defined($signal)) {
-                    continue;
-                }
-
-                $signal = constant($signal);
-            }
-
+        foreach (self::signalNumbers($signals) as $signal) {
             pcntl_signal($signal, SIG_DFL);
         }
     }
@@ -106,11 +112,52 @@ class SignalHandler
         return 'UNKNOWN';
     }
 
-    private static function releaseHandler(): void
+    /**
+     * seld/signal-handler 2 cannot remove one signal from a handler, so every registration gets a new
+     * handler for the signals it keeps. The new handlers are created before the old ones are released, so
+     * a kept signal is never reset to its default action. They are created in the original order, so the
+     * newest registration still gets a shared signal first.
+     *
+     * @param  list<int> $removed
+     * @return void
+     */
+    private static function removeSignals(array $removed): void
     {
-        if (self::$handler !== null) {
-            self::$handler->unregister();
-            self::$handler = null;
+        $old = self::$registrations;
+        $affected = array_filter(
+            $old,
+            static fn (array $registration): bool => array_intersect($registration['signals'], $removed) !== []
+        );
+
+        if ($affected === []) {
+            return;
+        }
+
+        self::$registrations = [];
+        foreach ($old as $registration) {
+            $kept = array_values(array_diff($registration['signals'], $removed));
+            if ($kept === []) {
+                continue;
+            }
+
+            self::$registrations[] = [
+                'handler'  => BaseHandler::create($kept, $registration['callback']),
+                'signals'  => $kept,
+                'callback' => $registration['callback'],
+            ];
+        }
+
+        self::release($old);
+    }
+
+    /**
+     * @param  list<array{handler: BaseHandler}> $registrations
+     * @return void
+     */
+    private static function release(array $registrations): void
+    {
+        foreach ($registrations as $registration) {
+            $registration['handler']->unregister();
         }
     }
 
@@ -118,18 +165,24 @@ class SignalHandler
      * seld/signal-handler 1 skipped the signals that the OS does not define. Version 2 throws for an
      * unknown name, so this keeps the old behaviour.
      *
-     * @param  string[]|int[]|null $signals
-     * @return string[]|int[]|null
+     * Version 2 finds the handler by the last name that ALL_SIGNALS gives a number. A handler for
+     * SIGABRT never gets signal 6, because version 2 calls it SIGIOT on Linux (SIGCLD and SIGPOLL too).
+     * A number has one name, so the names become numbers here.
+     *
+     * @param  string[]|int[] $signals
+     * @return list<int>
      */
-    private static function knownSignals(?array $signals): ?array
+    private static function signalNumbers(array $signals): array
     {
-        if ($signals === null) {
-            return null;
+        $numbers = [];
+        foreach ($signals as $signal) {
+            if (is_int($signal)) {
+                $numbers[] = $signal;
+            } elseif (defined($signal)) {
+                $numbers[] = constant($signal);
+            }
         }
 
-        return array_values(array_filter(
-            $signals,
-            static fn ($signal): bool => is_int($signal) || defined($signal)
-        ));
+        return array_values(array_unique($numbers));
     }
 }
