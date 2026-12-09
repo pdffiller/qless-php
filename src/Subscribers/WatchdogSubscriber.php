@@ -3,7 +3,7 @@
 namespace Qless\Subscribers;
 
 use Predis\Client as Redis;
-use Predis\PubSub\Consumer;
+use Predis\Consumer\PubSub\Consumer;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;

@@ -83,6 +83,10 @@ class QueueTest extends QlessTestCase
         $queue = new Queue('test-queue', $this->client);
 
         $putJids = array_map(function (int $id) use ($queue): string {
+            // qless orders jobs of the same priority by put time, and the time reaches Redis with 0.1 ms
+            // precision (microtime(true) as a string). Jobs put within 0.1 ms pop in reverse jid order.
+            usleep(1000);
+
             return $queue->put('SampleHandler', [], "jid-{$id}");
         }, range(1, 10));
 
