@@ -20,12 +20,10 @@ use Throwable;
  */
 class BaseJobTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenSettingUnknownProperty(): void
     {
-        $this->expectExceptionMessage("Setting unknown property: Qless\Jobs\BaseJob::foo");
+        $this->expectExceptionMessageIsOrContains("Setting unknown property: Qless\Jobs\BaseJob::foo");
         $this->expectException(UnknownPropertyException::class);
         $queue = $this->client->queues['test-queue'];
         $queue->put('SampleHandler', [], 'jid');
@@ -36,9 +34,7 @@ class BaseJobTest extends QlessTestCase
         $job->foo = 'bar';
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobPriority(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -55,9 +51,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals(18, $job->priority);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeFailedFlag(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -76,9 +70,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals(true, $job->failed);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRequeueJob(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -92,12 +84,10 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals(['tag1','tag2'], $job->tags);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowsExpectedExceptionWhenGetInstanceWithNonExistentClass(): void
     {
-        $this->expectExceptionMessage("Could not find job class SampleJobPerformClass.");
+        $this->expectExceptionMessageIsOrContains("Could not find job class SampleJobPerformClass.");
         $this->expectException(InvalidArgumentException::class);
         $queue = $this->client->queues['test-queue'];
 
@@ -112,12 +102,12 @@ class BaseJobTest extends QlessTestCase
         $job->getInstance();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowsExpectedExceptionWhenGetInstanceWithNonExistentPerformMethod(): void
     {
-        $this->expectExceptionMessage("Job class \"stdClass\" does not contain perform method \"myPerformMethod\".");
+        $this->expectExceptionMessageIsOrContains(
+            'Job class "stdClass" does not contain perform method "myPerformMethod".'
+        );
         $this->expectException(InvalidArgumentException::class);
         $queue = $this->client->queues['test-queue'];
 
@@ -132,14 +122,11 @@ class BaseJobTest extends QlessTestCase
         $job->getInstance();
     }
 
-    /**
-     * @test
-     *
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowsExpectedExceptionWhenGetInstanceWithInvalidPerformMethod(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             'Job class "Qless\Tests\Stubs\JobHandler" does not contain perform method "myPerformMethod2".'
         );
 
@@ -156,9 +143,7 @@ class BaseJobTest extends QlessTestCase
         $job->getInstance();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWorkerInstance(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -174,9 +159,7 @@ class BaseJobTest extends QlessTestCase
         self::assertInstanceOf(JobHandler::class, $job->getInstance());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWorkerInstanceWithDefaultPerformMethod(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -192,16 +175,14 @@ class BaseJobTest extends QlessTestCase
         self::assertInstanceOf(JobHandler::class, $job->getInstance());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowIOnCallingHeartbeatForInvalidJob(): void
     {
         // If runs on phpunit/phpunit:^8.5 call new method, else - fallback to old method
         if (method_exists($this, 'expectExceptionMessageMatches')) {
             $this->expectExceptionMessageMatches('~Job .* given out to another worker: worker-2~');
         } else {
-            $this->expectExceptionMessageRegExp('~Job .* given out to another worker: worker-2~');
+            $this->expectExceptionMessageMatches('~Job .* given out to another worker: worker-2~');
         }
 
         $this->expectException(LostLockException::class);
@@ -218,12 +199,10 @@ class BaseJobTest extends QlessTestCase
         $job->heartbeat();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowLostLockExceptionWhenHeartbeatFail(): void
     {
-        $this->expectExceptionMessage("Job jid not currently running: waiting");
+        $this->expectExceptionMessageIsOrContains("Job jid not currently running: waiting");
         $this->expectException(LostLockException::class);
         $queue = $this->client->queues['test-queue'];
         $queue->put('Foo', [], 'jid');
@@ -231,9 +210,7 @@ class BaseJobTest extends QlessTestCase
         $this->client->jobs['jid']->heartbeat();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldProvideAccessToHeartbeat(): void
     {
         $this->client->config->set('heartbeat', 10);
@@ -248,9 +225,7 @@ class BaseJobTest extends QlessTestCase
         self::assertTrue($job->ttl() > $before);
     }
 
-   /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldDefaultToCurrentDataDuringHeartbeat(): void
     {
         $jobData = ['foo' => 'bar'];
@@ -263,9 +238,7 @@ class BaseJobTest extends QlessTestCase
         self::assertSame($jobData, $this->client->jobs['jid']->getData()->toArray());
     }
 
-   /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRecordNewDataDuringHeartbeat(): void
     {
         $jobData = ['foo' => 'bar'];
@@ -280,9 +253,7 @@ class BaseJobTest extends QlessTestCase
         self::assertSame($jobData2, $this->client->jobs['jid']->getData()->toArray());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldStartTrackingJob(): void
     {
         $this->client->queues['foo']->put('Foo', [], 'jid');
@@ -295,9 +266,7 @@ class BaseJobTest extends QlessTestCase
         self::assertFalse($this->client->jobs['jid']->tracked);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRemoveOldTrackingJob(): void
     {
         $lifetime = 1;
@@ -325,20 +294,16 @@ class BaseJobTest extends QlessTestCase
         $this->client->config->set('jobs-history', $lifetimeOld);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenTimeoutFail(): void
     {
-        $this->expectExceptionMessage("Job jid not running");
+        $this->expectExceptionMessageIsOrContains("Job jid not running");
         $this->expectException(QlessException::class);
         $this->client->queues['foo']->put('Foo', [], 'jid');
         $this->client->jobs['jid']->timeout();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldTimeoutJob(): void
     {
         $this->client->queues['foo']->put('Foo', [], 'jid');
@@ -352,9 +317,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals('timed-out', $job->history[2]['what']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetCorrectTtl(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -363,9 +326,7 @@ class BaseJobTest extends QlessTestCase
         self::assertGreaterThan(55, $queue->pop()->ttl());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCompleteJob(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -374,9 +335,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals('complete', $queue->pop()->complete());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCompleteJobAndPutItInAnotherQueue(): void
     {
         $queue1 = $this->client->queues['test-queue-1'];
@@ -403,9 +362,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals(1, $job2->data['size']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldNotPopFailedJob(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -463,9 +420,7 @@ class BaseJobTest extends QlessTestCase
         self::assertNull($queue->pop());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCancelRemovesJob(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -476,9 +431,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals(['jid-1'], $queue->pop()->cancel());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCancelRemovesJobWithDependents(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -489,12 +442,10 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals(['jid-1', 'jid-2'], $queue->pop()->cancel(true));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnCancelWithoutDependencies(): void
     {
-        $this->expectExceptionMessage("jid-1 is a dependency of jid-2 but is not mentioned to be canceled");
+        $this->expectExceptionMessageIsOrContains("jid-1 is a dependency of jid-2 but is not mentioned to be canceled");
         $this->expectException(QlessException::class);
         $queue = $this->client->queues['test-queue'];
 
@@ -504,9 +455,7 @@ class BaseJobTest extends QlessTestCase
         $queue->pop()->cancel();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldUnlockJobWhenDependenciesIsCompleted(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -529,12 +478,11 @@ class BaseJobTest extends QlessTestCase
     }
 
     /**
-     * @test
-     * @dataProvider jobPropertiesDataProvider
-     *
      * @param string $property
      * @param string $type
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('jobPropertiesDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetInternalProperties(string $property, string $type): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -545,7 +493,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals($type, gettype($job->{$property}));
     }
 
-    public function jobPropertiesDataProvider(): array
+    public static function jobPropertiesDataProvider(): array
     {
         return [
             ['jid', 'string'],
@@ -566,12 +514,10 @@ class BaseJobTest extends QlessTestCase
         ];
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenGetInaccessibleProperty(): void
     {
-        $this->expectExceptionMessage("Getting unknown property: Qless\Jobs\BaseJob::foo");
+        $this->expectExceptionMessageIsOrContains("Getting unknown property: Qless\Jobs\BaseJob::foo");
         $this->expectException(UnknownPropertyException::class);
         $queue = $this->client->queues['test-queue'];
 
@@ -582,9 +528,7 @@ class BaseJobTest extends QlessTestCase
         $job->foo;
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldTreatedLikeAString(): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -598,9 +542,7 @@ class BaseJobTest extends QlessTestCase
         self::assertEquals($expected, $job->__toString());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldProvideAccessToTheDataUsingArrayNotation(): void
     {
         $queue = $this->client->queues['test-queue'];

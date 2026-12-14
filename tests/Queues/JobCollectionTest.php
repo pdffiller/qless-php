@@ -15,8 +15,12 @@ class JobCollectionTest extends QlessTestCase
 
     protected function populateQueue(Queue $queue): void
     {
+        // pop() must take job-1. Jobs put within 0.1 ms get the same score,
+        // see QueueTest::shouldPutAndPopInTheSameOrder().
         $queue->put('XX\\YY\\ZZ', ['foo' => 'bar'], 'job-1');
+        usleep(1000);
         $queue->put('XX\\YY\\ZZ', ['foo' => 'bar2'], 'job-2');
+        usleep(1000);
         $queue->put('XX\\YY\\ZZ', ['foo' => 'boo'], 'job-3');
         $queue->put('XX\\YY\\ZZ', ['foo' => 'baz'], 'job-4', 300);
         $queue->put('XX\\YY\\ZZ', ['baz' => 'bar'], 'job-5', null, null, null, null, ['job-2']);

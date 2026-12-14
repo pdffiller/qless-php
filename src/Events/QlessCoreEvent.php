@@ -72,13 +72,13 @@ final class QlessCoreEvent
      */
     public function __construct(
         string $type,
-        string $jid = null,
-        string $worker = null,
-        string $queue = null,
-        string $toQueue = null,
-        string $group = null,
-        string $message = null,
-        string $option = null,
+        ?string $jid = null,
+        ?string $worker = null,
+        ?string $queue = null,
+        ?string $toQueue = null,
+        ?string $group = null,
+        ?string $message = null,
+        ?string $option = null,
         $value = null
     ) {
         $this->type = $type;

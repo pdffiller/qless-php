@@ -16,9 +16,7 @@ class WatchdogSubscriberTest extends QlessTestCase
 {
     use RedisAwareTrait;
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveExpectedMessages(): void
     {
         $system = $this->createMock(SystemFacade::class);

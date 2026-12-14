@@ -29,7 +29,7 @@ class DummyPubSubJob
                 break;
             case Manager::EVENT_STALLED:
                 if ($job->retries === $job->remaining) {
-                    sleep($job->ttl() + 1);
+                    sleep((int) ceil($job->ttl()) + 1);
                 }
                 break;
             case Manager::EVENT_UNTRACK:

@@ -16,9 +16,7 @@ use Qless\Tests\Stubs\PerformClassAwareWorker;
  */
 class CustomJobPerformHandlerTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldSubscribeOnEvents(): void
     {
         $jid = (new Queue('test-queue', $this->client))->put(JobHandler::class, []);

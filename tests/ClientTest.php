@@ -22,17 +22,13 @@ class ClientTest extends QlessTestCase
 {
     use RedisAwareTrait;
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetEmptyWorkersList(): void
     {
         self::assertEquals('{}', $this->client->call('workers'));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetAWorkersList(): void
     {
         $this->client->pop('test-queue', 'w1', 1);
@@ -66,27 +62,24 @@ WRK;
         );
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCreateASubscriber(): void
     {
         self::assertInstanceOf(WatchdogSubscriber::class, $this->client->createSubscriber([]));
     }
 
     /**
-     * @test
-     * @dataProvider inaccessiblePropertyDataProvider
-     *
      * @param string $property
      * @param $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('inaccessiblePropertyDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnExpectedValueOnMagicGet(string $property, $expected): void
     {
         self::assertInstanceOf($expected, $this->client->{$property});
     }
 
-    public function inaccessiblePropertyDataProvider(): array
+    public static function inaccessiblePropertyDataProvider(): array
     {
         return [
             ['jobs',    JobsCollection::class],
@@ -97,20 +90,15 @@ WRK;
         ];
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenGetInaccessibleProperty(): void
     {
-        $this->expectExceptionMessage("Getting unknown property: Qless\Client::foo");
+        $this->expectExceptionMessageIsOrContains("Getting unknown property: Qless\Client::foo");
         $this->expectException(UnknownPropertyException::class);
         $this->client->foo;
     }
 
     /**
-     * @test
-     * @dataProvider popDataProvider
-     *
      * @param string $qName
      * @param string $jName
      * @param string $wName
@@ -120,6 +108,8 @@ WRK;
      *
      * @throws QlessException
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('popDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetTheNextJobOnTheDesiredQueue(
         string $qName,
         string $jName,
@@ -159,15 +149,13 @@ WRK;
         );
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnEmptyStringWhenJobDoesNotExist(): void
     {
         self::assertEquals('{}', $this->client->pop('non-existent-queue', 'worker-1', 1));
     }
 
-    public function popDataProvider(): array
+    public static function popDataProvider(): array
     {
         return [
             [
@@ -225,9 +213,7 @@ WRK;
         ];
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRetrieveStats(): void
     {
         $queue = new Queue('some-queue', $this->client);
@@ -255,9 +241,7 @@ WRK;
         self::assertCount(4, $stats['run']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldPauseTheQueue(): void
     {
         $queue = new Queue('some-queue', $this->client);
@@ -272,9 +256,7 @@ WRK;
         self::assertFalse($queue->isPaused());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetJob(): void
     {
         $queue = new Queue('some-queue', $this->client);
@@ -288,9 +270,7 @@ WRK;
         self::assertNull($this->client->get('job-43'));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCorrectDetermineLength(): void
     {
         $queue = new Queue('some-queue-2', $this->client);
@@ -306,12 +286,10 @@ WRK;
         self::assertEquals(0, $this->client->length('some-queue-3'));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExpectedExceptionOnCompleteRunningJob(): void
     {
-        $this->expectExceptionMessage("Job job-42 is not currently running: waiting");
+        $this->expectExceptionMessageIsOrContains("Job job-42 is not currently running: waiting");
         $this->expectException(QlessException::class);
         $queue = new Queue('some-queue', $this->client);
         $queue->put('Xxx\Yyy', ['some-data'], 'job-42');
@@ -319,12 +297,10 @@ WRK;
         $this->client->complete('job-42', 'worker-1', 'some-queue', '{}');
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExpectedExceptionOnCompleteNonExistingJob(): void
     {
-        $this->expectExceptionMessage("Job job-43 does not exist");
+        $this->expectExceptionMessageIsOrContains("Job job-43 does not exist");
         $this->expectException(QlessException::class);
         $queue = new Queue('some-queue', $this->client);
         $queue->put('Xxx\Yyy', ['some-data'], 'job-43');
@@ -334,9 +310,7 @@ WRK;
         $this->client->complete('job-43', 'worker-1', 'some-queue', '{}');
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCompleteJob(): void
     {
         $queue = new Queue('some-queue', $this->client);
@@ -350,9 +324,7 @@ WRK;
         );
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnAListOfQueues(): void
     {
         $this->client->flush();
@@ -422,19 +394,15 @@ WRK;
         self::assertEquals($expected3, json_decode($this->client->queues(), true));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenTimeoutFail(): void
     {
-        $this->expectExceptionMessage("Job foo does not exist");
+        $this->expectExceptionMessageIsOrContains("Job foo does not exist");
         $this->expectException(QlessException::class);
         $this->client->timeout('foo');
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWaitingList(): void
     {
         $queueName = uniqid('waiting_test_', false);
@@ -446,9 +414,7 @@ WRK;
         self::assertEquals($jobId, array_pop($jobIds));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetCompletedList(): void
     {
         $queueName = uniqid('completed_test_', false);
@@ -467,7 +433,7 @@ WRK;
         self::assertEquals($jobId, array_pop($jobIds));
     }
 
-    public function failedJobsTtlProvider(): array
+    public static function failedJobsTtlProvider(): array
     {
         return [    // ttl, keep job?
             'no ttl' => [0, false],
@@ -476,11 +442,11 @@ WRK;
     }
 
     /**
-     * @dataProvider failedJobsTtlProvider
-     * @test
      * @param int $ttl
      * @param bool $keepJob
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('failedJobsTtlProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function removeFailedJobsByTtl(int $ttl, bool $keepJob): void
     {
         $queue = $this->client->queues['test-queue'];
@@ -496,9 +462,7 @@ WRK;
         self::assertEquals($keepJob, $actualJob !== null);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function removeOldFailedJobsFromClient(): void
     {
         $queue = $this->client->queues['test-queue'];

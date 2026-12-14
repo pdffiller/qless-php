@@ -6,10 +6,10 @@ use Qless\Jobs\Reservers\OrderedReserver;
 use Qless\Tests\Stubs\DefaultSignalWorker;
 use Qless\Tests\Stubs\SignalWorker;
 
-class DefaultWorkerSignalTest extends WorkerSignalTest
+class DefaultWorkerSignalTest extends WorkerSignalTestCase
 {
 
-    public function signalDataProvider(): array
+    public static function signalDataProvider(): array
     {
         return [
             [\SIGTERM, 'shutdownNow'],

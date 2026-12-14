@@ -15,9 +15,7 @@ use Qless\Workers\Collection;
  */
 class CollectionTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWorkersList(): void
     {
         $collection = new Collection($this->client);
@@ -27,21 +25,17 @@ class CollectionTest extends QlessTestCase
         self::assertEquals([['stalled' => 0, 'name' => 'w1', 'jobs' => 0]], $collection->counts);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenGetInaccessibleProperty(): void
     {
-        $this->expectExceptionMessage("Getting unknown property: Qless\Workers\Collection::foo");
+        $this->expectExceptionMessageIsOrContains("Getting unknown property: Qless\Workers\Collection::foo");
         $this->expectException(UnknownPropertyException::class);
         $collection = new Collection($this->client);
         /** @noinspection PhpUndefinedFieldInspection */
         $collection->foo;
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCheckWhetherAOffsetExists(): void
     {
         $collection = new Collection($this->client);
@@ -55,9 +49,7 @@ class CollectionTest extends QlessTestCase
         self::assertFalse(isset($collection['bar']));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWorker(): void
     {
         $collection = new Collection($this->client);
@@ -71,31 +63,25 @@ class CollectionTest extends QlessTestCase
         self::assertEquals(['stalled' => [], 'jobs' => ['jid']], $collection['w1']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnDeletingProperty(): void
     {
-        $this->expectExceptionMessage("Deleting a worker is not supported using Workers collection.");
+        $this->expectExceptionMessageIsOrContains("Deleting a worker is not supported using Workers collection.");
         $this->expectException(UnsupportedFeatureException::class);
         $collection = new Collection($this->client);
         unset($collection['foo']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnSettingProperty(): void
     {
-        $this->expectExceptionMessage("Setting a worker is not supported using Workers collection.");
+        $this->expectExceptionMessageIsOrContains("Setting a worker is not supported using Workers collection.");
         $this->expectException(UnsupportedFeatureException::class);
         $collection = new Collection($this->client);
         $collection['foo'] = 'bar';
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRemoveWorker(): void
     {
         $collection = new Collection($this->client);
@@ -110,9 +96,7 @@ class CollectionTest extends QlessTestCase
         self::assertEmpty($collection->counts);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWorkersCount(): void
     {
         $collection = new Collection($this->client);
@@ -124,9 +108,7 @@ class CollectionTest extends QlessTestCase
         self::assertEquals(4, $collection->getCount());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetWorkersRange(): void
     {
         $collection = new Collection($this->client);

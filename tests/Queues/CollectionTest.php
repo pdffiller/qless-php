@@ -16,9 +16,7 @@ use Qless\Queues\Collection;
  */
 class CollectionTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetQueuesList(): void
     {
         $collection = new Collection($this->client);
@@ -42,21 +40,17 @@ class CollectionTest extends QlessTestCase
         self::assertEquals($expected, $collection->counts);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenGetInaccessibleProperty(): void
     {
-        $this->expectExceptionMessage("Getting unknown property: Qless\Queues\Collection::foo");
+        $this->expectExceptionMessageIsOrContains("Getting unknown property: Qless\Queues\Collection::foo");
         $this->expectException(UnknownPropertyException::class);
         $collection = new Collection($this->client);
         /** @noinspection PhpUndefinedFieldInspection */
         $collection->foo;
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCheckWhetherAOffsetExists(): void
     {
         $collection = new Collection($this->client);
@@ -70,9 +64,7 @@ class CollectionTest extends QlessTestCase
         self::assertFalse(isset($collection['bar']));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetQueues(): void
     {
         $collection = new Collection($this->client);
@@ -80,13 +72,11 @@ class CollectionTest extends QlessTestCase
         self::assertInstanceOf(Queue::class, $collection['q1']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnDeletingPropertyWhenNotEmpty(): void
     {
         $this->expectException(QlessException::class);
-        $this->expectExceptionMessage('Queue is not empty');
+        $this->expectExceptionMessageIsOrContains('Queue is not empty');
         $data = ['performMethod' => 'myPerformMethod', 'payload' => 'otherData'];
 
         $collection = new Collection($this->client);
@@ -94,9 +84,7 @@ class CollectionTest extends QlessTestCase
         unset($collection['foo']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRemoveEmptyQueueOnDeletingProperty(): void
     {
         $data = ["performMethod" => 'myPerformMethod', "payload" => "otherData"];
@@ -110,9 +98,7 @@ class CollectionTest extends QlessTestCase
         self::assertFalse(isset($this->client->queues['test-queue']));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnSettingProperty(): void
     {
         $this->expectException(UnsupportedFeatureException::class);
@@ -120,9 +106,7 @@ class CollectionTest extends QlessTestCase
         $collection['foo'] = 'bar';
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetQueuesListBySpecification(): void
     {
         $pattern = 'eu-(west|east)-\d+';

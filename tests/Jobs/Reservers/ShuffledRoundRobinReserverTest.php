@@ -14,19 +14,15 @@ use Qless\Queues\Queue;
 class ShuffledRoundRobinReserverTest extends RoundRobinReserverTest
 {
 
-    /**
-     * @test
-     *
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionForNoQueuesAndSpec(): void
     {
-        $this->expectExceptionMessage("A queues list or a specification to reserve queues are required.");
+        $this->expectExceptionMessageIsOrContains("A queues list or a specification to reserve queues are required.");
         $this->expectException(InvalidArgumentException::class);
         new ShuffledRoundRobinReserver($this->client->queues, []);
     }
 
-    /** @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldNormalConstructObjectWithQueuesStack(): void
     {
         $queue1 = new Queue('queue-1', $this->client);
@@ -39,8 +35,7 @@ class ShuffledRoundRobinReserverTest extends RoundRobinReserverTest
         self::assertEquals($stack, $reserver->getQueues());
     }
 
-    /** @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetDescription(): void
     {
         $reserver = new ShuffledRoundRobinReserver($this->client->queues, ['queue-1', 'queue-2']);
@@ -48,9 +43,7 @@ class ShuffledRoundRobinReserverTest extends RoundRobinReserverTest
         self::assertEquals('queue-1, queue-2 (shuffled round robin)', $reserver->getDescription());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldShuffleQueuesBeforeWork(): void
     {
         $reserver = new ShuffledRoundRobinReserver(
@@ -60,12 +53,12 @@ class ShuffledRoundRobinReserverTest extends RoundRobinReserverTest
 
         $reserver->beforework();
 
-        self::assertRegExp(
+        self::assertMatchesRegularExpression(
             '#queue-\d, queue-\d, queue-\d, queue-\d, queue-\d \(shuffled round robin\)#',
             $reserver->getDescription()
         );
 
         self::assertCount(5, $reserver->getQueues());
-        self::assertContainsOnly(Queue::class, $reserver->getQueues());
+        self::assertContainsOnlyInstancesOf(Queue::class, $reserver->getQueues());
     }
 }

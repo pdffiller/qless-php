@@ -16,19 +16,15 @@ use Qless\Tests\QlessTestCase;
  */
 class OrderedReserverTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionForNoQueuesAndSpec(): void
     {
-        $this->expectExceptionMessage("A queues list or a specification to reserve queues are required.");
+        $this->expectExceptionMessageIsOrContains("A queues list or a specification to reserve queues are required.");
         $this->expectException(InvalidArgumentException::class);
         new OrderedReserver($this->client->queues, []);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReserveJob(): void
     {
         $queue1 = new Queue('queue-1', $this->client);
@@ -54,9 +50,7 @@ class OrderedReserverTest extends QlessTestCase
         self::assertEquals('queue-1:foo', $_SERVER['performed']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetQueues(): void
     {
         $reserver = new OrderedReserver($this->client->queues, ['queue-1', 'queue-2']);
@@ -67,9 +61,7 @@ class OrderedReserverTest extends QlessTestCase
         );
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetDescription(): void
     {
         $reserver = new OrderedReserver($this->client->queues, ['queue-1', 'queue-2']);
@@ -77,9 +69,7 @@ class OrderedReserverTest extends QlessTestCase
         self::assertEquals('queue-1, queue-2 (ordered)', $reserver->getDescription());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetNullOnEmptyQueue(): void
     {
         $reserver = new OrderedReserver($this->client->queues, ['queue-1', 'queue-2']);
@@ -87,9 +77,7 @@ class OrderedReserverTest extends QlessTestCase
         self::assertNull($reserver->reserve());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldSortQueues(): void
     {
         $reserver = new OrderedReserver($this->client->queues, ['queue-7', 'queue-20', 'queue-0']);
@@ -100,9 +88,7 @@ class OrderedReserverTest extends QlessTestCase
         self::assertEquals('queue-0, queue-7, queue-20 (ordered)', $reserver->getDescription());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReserveQueuesBySpec(): void
     {
         $spec = 'eu-(west|east)-\d+';

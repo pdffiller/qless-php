@@ -14,12 +14,11 @@ use Qless\Tests\QlessTestCase;
 class RecurringJobTest extends QlessTestCase
 {
     /**
-     * @test
-     * @dataProvider jobPropertiesDataProvider
-     *
      * @param string $property
      * @param string $type
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('jobPropertiesDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetInternalProperties(string $property, string $type): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -28,7 +27,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals($type, gettype($job->{$property}));
     }
 
-    public function jobPropertiesDataProvider(): array
+    public static function jobPropertiesDataProvider(): array
     {
         return [
             ['jid', 'string'],
@@ -44,9 +43,7 @@ class RecurringJobTest extends QlessTestCase
         ];
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobPriority(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -56,9 +53,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals(10, $this->client->jobs['jid']->priority);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobInterval(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -68,9 +63,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals(10, $this->client->jobs['jid']->interval);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobRetries(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid', 2);
@@ -80,9 +73,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals(10, $this->client->jobs['jid']->retries);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobData(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -98,14 +89,11 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals(['foo' => 'bar'], $this->client->jobs['jid']->data->toArray());
     }
 
-    /**
-     * @test
-     *
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionWhenSetInvalidData(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(
+        $this->expectExceptionMessageIsOrContains(
             "Job's data must be either an array, or a JobData instance, or a JSON string, integer given."
         );
 
@@ -113,9 +101,7 @@ class RecurringJobTest extends QlessTestCase
         $this->client->jobs['jid']->data = 10;
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobKlass(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -125,9 +111,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals('Bar', $this->client->jobs['jid']->klass);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldChangeJobBacklog(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -137,9 +121,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals(10, $this->client->jobs['jid']->backlog);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRequeueJob(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -149,9 +131,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertEquals('bar', $this->client->jobs['jid']->queue);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldCancelJob(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');
@@ -160,9 +140,7 @@ class RecurringJobTest extends QlessTestCase
         self::assertNull($this->client->jobs['jid']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldSetTags(): void
     {
         $this->client->queues['test-queue']->recur('Foo', [], null, null, 'jid');

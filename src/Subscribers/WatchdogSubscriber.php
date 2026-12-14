@@ -3,7 +3,7 @@
 namespace Qless\Subscribers;
 
 use Predis\Client as Redis;
-use Predis\PubSub\Consumer;
+use Predis\Consumer\PubSub\Consumer;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -54,7 +54,7 @@ class WatchdogSubscriber implements LoggerAwareInterface
      * @param array             $channels
      * @param SystemFacade|null $system
      */
-    public function __construct(Redis $redis, array $channels, SystemFacade $system = null)
+    public function __construct(Redis $redis, array $channels, ?SystemFacade $system = null)
     {
         $this->redis = $redis;
         $this->channels = $channels;
