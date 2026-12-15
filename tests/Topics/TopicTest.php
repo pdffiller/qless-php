@@ -12,9 +12,7 @@ class TopicTest extends QlessTestCase
 {
     use RedisAwareTrait;
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetQueuesBySubscription(): void
     {
         $queues = [];
@@ -43,9 +41,7 @@ class TopicTest extends QlessTestCase
         $queues[2]->unsubscribe('big.*.apples');
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldQueueSubscribe(): void
     {
         $queues = [];
@@ -76,9 +72,7 @@ class TopicTest extends QlessTestCase
         self::assertEquals('Xxx\Yyy', $job5->getKlass());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldQueueUnSubscribe(): void
     {
         $queues = [];

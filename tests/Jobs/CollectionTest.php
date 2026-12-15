@@ -13,9 +13,7 @@ use Qless\Tests\QlessTestCase;
  */
 class CollectionTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetTaggedJobs(): void
     {
         self::assertEquals([], $this->client->jobs->tagged('foo'));
@@ -33,9 +31,7 @@ class CollectionTest extends QlessTestCase
         self::assertEquals(['jid-3', 'jid-4'], $this->client->jobs->tagged('foo', 1, 2));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetTrackedJobs(): void
     {
         $this->client->queues['foo']->put('Foo', [], 'jid-1');
@@ -53,9 +49,7 @@ class CollectionTest extends QlessTestCase
         self::assertCount(0, $this->client->jobs->tracked());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnNullForInvalidJobID(): void
     {
         self::assertNull($this->client->jobs['xxx']);
@@ -67,9 +61,7 @@ class CollectionTest extends QlessTestCase
         $this->assertIsJob($this->client->jobs->get('xxx'));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldDetectIfJobExist(): void
     {
         $jid = substr(md5(uniqid(microtime(true), true)), 0, 16);
@@ -79,22 +71,18 @@ class CollectionTest extends QlessTestCase
         self::assertTrue($this->client->jobs->offsetExists($jid));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnDeletingProperty(): void
     {
-        $this->expectExceptionMessage("Deleting a job is not supported using Jobs collection.");
+        $this->expectExceptionMessageIsOrContains("Deleting a job is not supported using Jobs collection.");
         $this->expectException(UnsupportedFeatureException::class);
         unset($this->client->jobs['xxx']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionOnSettingProperty(): void
     {
-        $this->expectExceptionMessage("Setting a job is not supported using Jobs collection.");
+        $this->expectExceptionMessageIsOrContains("Setting a job is not supported using Jobs collection.");
         $this->expectException(UnsupportedFeatureException::class);
         $this->client->jobs->offsetSet('foo', 'bar');
     }
@@ -108,9 +96,7 @@ class CollectionTest extends QlessTestCase
         self::assertEquals('j-1', $j->jid);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnExistingJobsKeyedByJobIdentifier(): void
     {
         self::assertEquals([], $this->client->jobs->multiget([]));
@@ -135,9 +121,7 @@ class CollectionTest extends QlessTestCase
         self::assertEmpty($j);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnCompletedJobs(): void
     {
         $this->put('j-1');
@@ -154,9 +138,7 @@ class CollectionTest extends QlessTestCase
         self::assertEquals(['j-1', 'j-2'], $j);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnFailedJobs(): void
     {
         $this->put('j-1');
@@ -177,10 +159,8 @@ class CollectionTest extends QlessTestCase
         self::assertEquals(1, $j['main']);
     }
 
-    /**
-     * @test
-     * @depends shouldReturnFailedJobs
-     */
+    #[\PHPUnit\Framework\Attributes\Depends('shouldReturnFailedJobs')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnFailedBySpecificGroup(): void
     {
         $this->put('j-1');
@@ -260,7 +240,7 @@ class CollectionTest extends QlessTestCase
         self::assertCount(3, $jobs);
     }
 
-    public function returnCorrectWaitingJobsDataProvider(): array
+    public static function returnCorrectWaitingJobsDataProvider(): array
     {
         return [
             [1, 1],
@@ -271,9 +251,7 @@ class CollectionTest extends QlessTestCase
         ];
     }
 
-    /**
-     * @dataProvider returnCorrectWaitingJobsDataProvider
-     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('returnCorrectWaitingJobsDataProvider')]
     public function testReturnCorrectWaitingJobsOnCountSmallerThenOffsetWithParameters(int $offset, int $count): void
     {
         $queueName = 'test_waiting_queue_with_parameters';

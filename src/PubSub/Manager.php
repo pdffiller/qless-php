@@ -2,7 +2,7 @@
 
 namespace Qless\PubSub;
 
-use Predis\PubSub\Consumer;
+use Predis\Consumer\PubSub\Consumer;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -161,9 +161,6 @@ final class Manager implements LoggerAwareInterface
         }
 
         $jid = $message->payload;
-        if (empty($jid)) {
-            return;
-        }
 
         try {
             Uuid::fromString($jid);

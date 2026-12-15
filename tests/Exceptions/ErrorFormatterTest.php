@@ -14,12 +14,11 @@ class ErrorFormatterTest extends QlessTestCase
 {
 
     /**
-     * @test
-     * @dataProvider errorConstantsProvider
-     *
      * @param mixed $value
      * @param string $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('errorConstantsProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnConstantName($value, string $expected): void
     {
         $handler = new ErrorFormatter();
@@ -27,9 +26,7 @@ class ErrorFormatterTest extends QlessTestCase
         self::assertEquals($expected, $handler->constant($value));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReturnNullOnNonExistentConstant(): void
     {
         $handler = new ErrorFormatter();
@@ -38,7 +35,7 @@ class ErrorFormatterTest extends QlessTestCase
         self::assertNull($handler->constant('error'));
     }
 
-    public function errorConstantsProvider(): array
+    public static function errorConstantsProvider(): array
     {
         return [
             [E_ERROR, 'E_ERROR'],
@@ -63,8 +60,6 @@ class ErrorFormatterTest extends QlessTestCase
             [(string) E_USER_WARNING, 'E_USER_WARNING'],
             [E_USER_NOTICE, 'E_USER_NOTICE'],
             [(string) E_USER_NOTICE, 'E_USER_NOTICE'],
-            [E_STRICT, 'E_STRICT'],
-            [(string) E_STRICT, 'E_STRICT'],
             [E_RECOVERABLE_ERROR, 'E_RECOVERABLE_ERROR'],
             [(string) E_RECOVERABLE_ERROR, 'E_RECOVERABLE_ERROR'],
             [E_DEPRECATED, 'E_DEPRECATED'],

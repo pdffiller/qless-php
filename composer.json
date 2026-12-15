@@ -24,26 +24,25 @@
         }
     ],
     "require": {
-        "php": "^8.0",
+        "php": "^8.5",
         "ext-json": "*",
         "ext-pcntl": "*",
         "ext-pcre": "*",
         "ext-posix": "*",
         "ext-sockets": "*",
         "ext-intl": "*",
-        "monolog/monolog": "^1.23 || ^2.0 || ^3.0",
-        "predis/predis": "^1.1.10  || ^2.0",
+        "predis/predis": "^3.8.1",
         "psr/log": "^1 || ^2 || ^3",
         "ramsey/uuid": "^3.7 || ^4",
-        "seld/signal-handler": "1.1.*"
+        "seld/signal-handler": "^2.0"
     },
     "conflict": {
         "contatta/qless-php": "*"
     },
     "require-dev": {
-        "phpstan/phpstan": "^0.12.87",
-        "phpunit/phpunit": "^7.5 || ^8.5 || ^9.0",
-        "squizlabs/php_codesniffer": "3.*"
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^13.2",
+        "squizlabs/php_codesniffer": "^4.0"
     },
     "suggest": {
         "ext-proctitle": "Needed to support setting process title as an unprivileged user on macOS"
@@ -71,7 +70,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "2.0-dev"
+            "dev-master": "5.x-dev"
         }
     }
 }

@@ -14,9 +14,7 @@ use Qless\Queues\Queue;
  */
 class QueueTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldPutAndPopAJob(): void
     {
         $queue = new Queue('test-queue', $this->client);
@@ -29,27 +27,21 @@ class QueueTest extends QlessTestCase
         self::assertEquals('jid', $job->jid);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGenerateAJobIdIfNotProvided(): void
     {
         $queue = new Queue('test-queue', $this->client);
-        self::assertRegExp('/^[[:xdigit:]]{32}$/', $queue->put('Xxx\Yyy', []));
-        self::assertRegExp('/^[[:xdigit:]]{32}$/', $queue->recur('Xxx\Yyy', []));
+        self::assertMatchesRegularExpression('/^[[:xdigit:]]{32}$/', $queue->put('Xxx\Yyy', []));
+        self::assertMatchesRegularExpression('/^[[:xdigit:]]{32}$/', $queue->recur('Xxx\Yyy', []));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetNullWithoutAnyJobInTheQueue(): void
     {
         self::assertNull((new Queue('test-queue', $this->client))->pop());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetTheQueueLength(): void
     {
         $queue = new Queue('test-queue', $this->client);
@@ -61,9 +53,7 @@ class QueueTest extends QlessTestCase
         self::assertEquals(10, $queue->length());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldPopMultipleJobs(): void
     {
         $queue = new Queue('test-queue-2', $this->client);
@@ -75,14 +65,16 @@ class QueueTest extends QlessTestCase
         self::assertCount(10, $queue->pop(null, 10));
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldPutAndPopInTheSameOrder(): void
     {
         $queue = new Queue('test-queue', $this->client);
 
         $putJids = array_map(function (int $id) use ($queue): string {
+            // qless orders jobs of the same priority by put time, and the time reaches Redis with 0.1 ms
+            // precision (microtime(true) as a string). Jobs put within 0.1 ms pop in reverse jid order.
+            usleep(1000);
+
             return $queue->put('SampleHandler', [], "jid-{$id}");
         }, range(1, 10));
 
@@ -100,9 +92,7 @@ class QueueTest extends QlessTestCase
         self::assertEquals($putJids, $popJids);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldPutJobWithPriority(): void
     {
         $queue = new Queue('test-queue', $this->client);
@@ -122,9 +112,7 @@ class QueueTest extends QlessTestCase
         self::assertEquals(0, $job->priority);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldPopJobsWithHigherPriorityFirst(): void
     {
         $queue = new Queue('test-queue', $this->client);
@@ -151,9 +139,7 @@ class QueueTest extends QlessTestCase
         self::assertEquals(array_reverse($putJids), $popJids);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldScheduleJob(): void
     {
         $queue = new Queue('test-queue', $this->client);
@@ -283,7 +269,7 @@ class QueueTest extends QlessTestCase
         $queue->put('Xxx\Yyy', $data, "jid-1");
         self::assertTrue(isset($this->client->queues['test-queue']));
         $this->expectException(QlessException::class);
-        $this->expectExceptionMessage('Queue is not empty');
+        $this->expectExceptionMessageIsOrContains('Queue is not empty');
         try {
             $queue->forget();
         } finally {

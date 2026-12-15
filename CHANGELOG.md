@@ -5,6 +5,29 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Breaking changes
+- PHP 8.5 is the minimum version. For PHP 8.0 to 8.4, use version 4
+- `predis/predis` 3.8.1 or newer is required. `Predis\PubSub\Consumer` is `Predis\Consumer\PubSub\Consumer` in version 3. Composer blocks every predis release below 3.8.1 because of security advisories
+- `seld/signal-handler` 2 is required
+- `monolog/monolog` is not a dependency any more, because qless-php does not use it. A project that uses Monolog must require it itself
+- The `ArrayAccess` methods of `Jobs\BaseJob`, `Jobs\Collection`, `Queues\Collection` and `Workers\Collection` have native return types: `offsetExists(): bool`, `offsetGet(): mixed`, `offsetSet(): void`, `offsetUnset(): void`. `JobData::jsonSerialize()` returns `mixed`. A subclass that overrides one of these methods must declare the same return type
+- `Qless\Signals\SignalHandler` does not extend `Seld\Signal\SignalHandler` any more, because that class is `final` in version 2. `create()` returns a `Seld\Signal\SignalHandler`. The `unregister()` method of this object clears only this handler. In version 4, it called the static `SignalHandler::unregister()`, which reset all `KNOWN_SIGNALS`
+- `SignalHandler::create()` takes an array or `null` as the signal list. Version 4 also took one signal
+- `SignalHandler::create()` throws `InvalidArgumentException` for a signal number that seld/signal-handler 2 has no name for, for example `SIGRTMIN` on Linux. It also throws for a second argument that is not a callable, a logger or `null`
+- The `create()` callback gets the name that seld/signal-handler 2 uses for the signal number. On Linux, this is `SIGIOT`, `SIGCHLD` and `SIGIO` instead of `SIGABRT`, `SIGCLD` and `SIGPOLL`. `SignalHandler::sigName()` still returns the old names
+
+### Changes
+- Parameters with a `null` default are explicitly nullable, for example `?Throwable $previous = null`. PHP 8.4 deprecates the implicit form
+- `Jobs\Collection::fromWorker()` with an empty or invalid time interval returns all jobs of the worker. Before, it stopped with a `TypeError` on PHP 8
+- `ErrorFormatter` does not know `E_STRICT` any more. PHP 8.4 deprecates the constant, and PHP 8 never raises this error level
+- When the child process of `ForkingWorker` ends with a fatal error, the master fails the job with `system:fatal` and the error message. Before, on PHP 8, the master stopped with a `TypeError`, and the child did not send the error message
+- The child process of `ForkingWorker` sends at most 4096 bytes of the error text, so the write fits into the default socket buffer. A slower write stops after 1 second. The text is valid UTF-8: an invalid byte becomes U+FFFD, and the cut does not split a character
+- If the child process completes the job and then ends with an error, the master logs a warning and goes on with the next job
+- `SignalHandler::create()` keeps every handler that it creates. When the handler object is destroyed, seld/signal-handler 2 stops handling the signals
+- After `SignalHandler::unregister()` with a list, the handlers that `create()` returned before still hold the listed signals. Say `create()` makes a new handler for such a signal after this reset. If this new handler is cleared with its own `unregister()`, an older handler gets the signal again. `SignalHandler::unregister()` without a list clears every handler
+- Dev tools: PHPUnit 13.2 or newer, PHPStan 2 and PHP_CodeSniffer 4. Tests use PHPUnit attributes instead of docblock annotations. A PHP or PHPUnit deprecation, notice or warning fails the tests
+
+## [4.0.0] - 2026-03-24
 ### Changes
 - Add PHP 8.5 support
 - Drop PHP 7.1-7.4 support and declare PHP 8.0+ as the minimum supported version

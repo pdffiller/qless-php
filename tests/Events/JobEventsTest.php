@@ -31,9 +31,7 @@ class JobEventsTest extends QlessTestCase
         $this->status = new stdClass();
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldSubscribeToAroundPerformEvents(): void
     {
         $this->putJob();
@@ -72,9 +70,7 @@ class JobEventsTest extends QlessTestCase
         self::assertEquals($expected, $job->data->toArray());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldAppendJobDataViaEventSubscriber(): void
     {
         $this->subscribeToQueueEvents();

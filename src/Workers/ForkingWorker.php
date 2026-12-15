@@ -6,11 +6,13 @@ use Closure;
 use Psr\Log\LoggerInterface;
 use Qless\Events\User\Worker as WorkerEvent;
 use Qless\Exceptions\ErrorFormatter;
+use Qless\Exceptions\QlessException;
 use Qless\Exceptions\RuntimeException;
 use Qless\Jobs\BaseJob;
 use Qless\Signals\SignalHandler;
 use Qless\Subscribers\SignalsAwareSubscriber;
 use Qless\Subscribers\WatchdogSubscriber;
+use UConverter;
 
 /**
  * Qless\Workers\ForkingWorker
@@ -26,6 +28,15 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
     private const PROCESS_TYPE_MASTER = 0;
     private const PROCESS_TYPE_JOB = 1;
     private const PROCESS_TYPE_WATCHDOG = 2;
+
+    /**
+     * The master reads the socket only after the child ends. So the whole error must fit into the socket
+     * buffer, which is 8 KiB on macOS. Else the write of the child waits for the master, and both wait forever.
+     */
+    private const MAX_ERROR_BYTES = 4096;
+
+    private const FATAL_ERRORS =
+        E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR;
 
     /** @var int */
     private $processType = self::PROCESS_TYPE_MASTER;
@@ -153,7 +164,7 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
     /**
      * Forks and creates a socket pair for communication between parent and child process
      *
-     * @param  resource $socket
+     * @param  \Socket|null $socket
      * @return int PID if master or 0 if child
      *
      * @throws RuntimeException
@@ -207,7 +218,7 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
      *
      * NOTE: Shutdown functions will not be executed if the process is killed with a SIGTERM or SIGKILL signal.
      *
-     * @param  resource $socket
+     * @param  \Socket|null $socket
      * @return Closure
      */
     private function handleChildErrors(&$socket): Closure
@@ -218,31 +229,34 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
         return function () use (&$reserved, &$socket): void {
             unset($reserved);
 
+            // When the process ends normally, childStart() and watchdogStart() set the socket to null.
+            if (!$socket instanceof \Socket) {
+                return;
+            }
+
+            // A child that ends with exit() can keep an older warning here. The master must not report it.
             $error = error_get_last();
-
-            if ($error === null) {
+            if ($error === null || ($error['type'] & self::FATAL_ERRORS) === 0) {
                 return;
             }
 
-            $handler = new ErrorFormatter();
-            if ($handler->constant($error['type']) === null) {
-                $this->logger->warning(
-                    '{type}: Unable to recognize error type. Skip sending error to master: {message}',
-                    $this->logContext + ['message' => $error['message']]
-                );
-                return;
-            }
-
-            if (is_resource($socket) === false) {
-                $this->logger->warning(
-                    '{type}: supplied resource is not a valid socket resource. Skip sending error to master: {message}',
-                    $this->logContext + ['message' => $error['message']]
-                );
-                return;
+            $data = sprintf(
+                '%s: %s in %s on line %d',
+                (new ErrorFormatter())->constant($error['type']),
+                $error['message'],
+                $error['file'],
+                $error['line']
+            );
+            // The message can have bytes from the code that are not valid UTF-8, and the job JSON must be valid.
+            $data = UConverter::transcode($data, 'UTF-8', 'UTF-8') ?: $data;
+            if (strlen($data) > self::MAX_ERROR_BYTES) {
+                // A cut inside a UTF-8 character makes the job JSON invalid. So the cut also drops the last character.
+                $data = preg_replace('/[\xC0-\xFF][\x80-\xBF]*\z/', '', substr($data, 0, self::MAX_ERROR_BYTES));
             }
 
             $this->logger->debug('{type}: sending error to master', $this->logContext);
-            $data = serialize($error);
+            // A second limit for an OS with a smaller buffer: the master then gets the start of the error.
+            socket_set_option($socket, SOL_SOCKET, SO_SNDTIMEO, ['sec' => 1, 'usec' => 0]);
 
             do {
                 $len = socket_write($socket, $data);
@@ -251,38 +265,18 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
                 }
 
                 $data = substr($data, $len);
-            } while (is_numeric($len) && $len > 0 && is_resource($socket));
+            } while (is_numeric($len) && $len > 0);
         };
     }
 
-    /**
-     * Tries to create an error message from the socket.
-     *
-     * @param  resource $socket
-     * @return null|string
-     */
-    private function readErrorFromSocket($socket): ?string
+    private function readErrorFromSocket(\Socket $socket): ?string
     {
         $error = '';
         while (!empty($res = socket_read($socket, 8192))) {
             $error .= $res;
         }
 
-        $error = unserialize($error, false);
-
-        if (is_array($error)) {
-            $handler = new ErrorFormatter();
-
-            return sprintf(
-                '%s: %s in %s on line %d',
-                $handler->constant($error['type']) ?: 'Unknown',
-                $error['message'],
-                $error['file'],
-                $error['line']
-            );
-        }
-
-        return null;
+        return $error === '' ? null : $error;
     }
 
     /**
@@ -350,6 +344,7 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
         $this->childPerform($this->job);
 
         socket_close($socket);
+        $socket = null;
 
         exit(0);
     }
@@ -368,6 +363,22 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
     }
 
     /**
+     * The child can complete the job and then end with an error, in a destructor for example.
+     * Then qless rejects the fail, and the worker goes on to the next job.
+     */
+    private function failJob(BaseJob $job, string $message): void
+    {
+        try {
+            $job->fail('system:fatal', $message);
+        } catch (QlessException $e) {
+            $this->logger->warning(
+                '{type}: unable to fail job {jid}: {error}',
+                $this->logContext + ['jid' => $job->jid, 'error' => $e->getMessage()]
+            );
+        }
+    }
+
+    /**
      * @param  int $status The status parameter supplied to a successful call to pcntl_* functions.
      * @return bool
      */
@@ -383,7 +394,10 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
                 $res = $this->handleProcessExitStatus($this->childPID, self::PROCESS_TYPE_JOB, $code);
 
                 if ($res !== false && $this->job instanceof BaseJob) {
-                    $this->job->fail('system:fatal', $res);
+                    // createSubscriber() clones the client, and the clone shares the connection. So the master
+                    // connection is the one that the watchdog subscribed on, and Redis rejects other commands.
+                    $this->client->reconnect();
+                    $this->failJob($this->job, $res);
                 }
                 return true;
             case pcntl_wifsignaled($status):
@@ -469,6 +483,7 @@ final class ForkingWorker extends AbstractWorker implements ResourceLimitedWorke
         $subscriber->watchdog($this->job->jid, $this->name, $this->childPID);
 
         socket_close($socket);
+        $socket = null;
         $this->logger->info('{type}: done', $this->logContext);
 
         exit(0);

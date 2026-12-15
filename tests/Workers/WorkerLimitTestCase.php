@@ -6,7 +6,7 @@ use Qless\Tests\QlessTestCase;
 use Qless\Tests\Stubs\JobHandler;
 use Qless\Workers\ResourceLimitedWorkerInterface;
 
-abstract class WorkerLimitTest extends QlessTestCase
+abstract class WorkerLimitTestCase extends QlessTestCase
 {
     protected const QUEUE_SIZE = 100;
 

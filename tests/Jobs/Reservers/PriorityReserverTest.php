@@ -15,19 +15,15 @@ use Qless\Tests\QlessTestCase;
  */
 class PriorityReserverTest extends QlessTestCase
 {
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldThrowExceptionForNoQueuesAndSpec(): void
     {
-        $this->expectExceptionMessage("A queues list or a specification to reserve queues are required.");
+        $this->expectExceptionMessageIsOrContains("A queues list or a specification to reserve queues are required.");
         $this->expectException(InvalidArgumentException::class);
         new PriorityReserver($this->client->queues, []);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReserveJob(): void
     {
         $queue1 = new Queue('queue-1-', $this->client);
@@ -70,9 +66,7 @@ class PriorityReserverTest extends QlessTestCase
         self::assertEquals('queue-2-queue-1-queue-4-queue-3', $_SERVER['performed']);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldNormalConstructObjectWithQueuesStack(): void
     {
         $queue1 = new Queue('queue-1', $this->client);
@@ -85,9 +79,7 @@ class PriorityReserverTest extends QlessTestCase
         self::assertEquals($stack, $reserver->getQueues());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldGetDescription(): void
     {
         $reserver = new PriorityReserver($this->client->queues, ['queue-1', 'queue-2']);
@@ -95,9 +87,7 @@ class PriorityReserverTest extends QlessTestCase
         self::assertEquals('queue-1, queue-2 (priority)', $reserver->getDescription());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldOrderByPriorityQueuesBeforeWork(): void
     {
         $reserver = new PriorityReserver(
@@ -113,18 +103,16 @@ class PriorityReserverTest extends QlessTestCase
 
         $reserver->beforework();
 
-        self::assertRegExp(
+        self::assertMatchesRegularExpression(
             '#queue-3, queue-2, queue-1 \(priority\)#',
             $reserver->getDescription()
         );
 
         self::assertCount(3, $reserver->getQueues());
-        self::assertContainsOnly(Queue::class, $reserver->getQueues());
+        self::assertContainsOnlyInstancesOf(Queue::class, $reserver->getQueues());
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldRangeByPriorityQueuesBeforeWork(): void
     {
         $reserver = new PriorityReserver(
@@ -147,9 +135,7 @@ class PriorityReserverTest extends QlessTestCase
         self::assertEquals('queue-2', (string) $queues[0]);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldByMinPriorityQueuesBeforeWork(): void
     {
         $reserver = new PriorityReserver(
@@ -172,9 +158,7 @@ class PriorityReserverTest extends QlessTestCase
         self::assertEquals('queue-2', (string) $queues[1]);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldByMaxPriorityQueuesBeforeWork(): void
     {
         $reserver = new PriorityReserver(

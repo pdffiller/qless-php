@@ -6,6 +6,7 @@ use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use Qless\Client;
 use Qless\Jobs\BaseJob;
+use Qless\Signals\SignalHandler;
 use Qless\Tests\Support\RedisAwareTrait;
 use SebastianBergmann\RecursionContext\InvalidArgumentException;
 
@@ -23,6 +24,9 @@ abstract class QlessTestCase extends TestCase
     /**  @var Client */
     protected $client;
 
+    /** @var array<int, callable|int> */
+    private array $signalHandlers = [];
+
     /**
      * {@inheritdoc}
      *
@@ -30,6 +34,10 @@ abstract class QlessTestCase extends TestCase
      */
     public function setUp(): void
     {
+        foreach (SignalHandler::KNOWN_SIGNALS as $signal) {
+            $this->signalHandlers[$signal] = pcntl_signal_get_handler($signal);
+        }
+
         $config = $this->getRedisConfig();
 
         $parameters = [
@@ -54,6 +62,12 @@ abstract class QlessTestCase extends TestCase
      */
     public function tearDown(): void
     {
+        // A worker in a test registers signal handlers in the PHPUnit process. The next test gets the handlers
+        // from before the test back, the SIGINT handler of PHPUnit too.
+        SignalHandler::unregister();
+        foreach ($this->signalHandlers as $signal => $handler) {
+            pcntl_signal($signal, $handler);
+        }
         $this->client->flush();
         $this->client->disconnect();
     }

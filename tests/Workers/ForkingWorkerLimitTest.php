@@ -5,7 +5,7 @@ use Qless\Jobs\Reservers\OrderedReserver;
 use Qless\Workers\ResourceLimitedWorkerInterface;
 use Qless\Workers\ForkingWorker;
 
-class ForkingWorkerLimitTest extends WorkerLimitTest
+class ForkingWorkerLimitTest extends WorkerLimitTestCase
 {
     protected function getWorker(): ResourceLimitedWorkerInterface
     {

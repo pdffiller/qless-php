@@ -1,6 +1,6 @@
 # qless-php
 
-[![PHP Version](https://img.shields.io/badge/supported->%3D8.0%20<=8.5-blue?logo=php)](https://php.net/)
+[![PHP Version](https://img.shields.io/badge/supported-%5E8.5-blue?logo=php)](https://php.net/)
 [![Workflow Status](https://github.com/pdffiller/qless-php/actions/workflows/pr.yml/badge.svg)](https://github.com/pdffiller/qless-php/actions/workflows/pr.yml)
 
 PHP Bindings for qless.
@@ -104,7 +104,9 @@ Prerequisite PHP extensions are:
 - [`pcre`](http://php.net/manual/en/book.pcre.php)
 - [`sockets`](http://php.net/manual/en/book.sockets.php)
 
-Supported PHP versions are: **8.0**, **8.1**, **8.2**, **8.3**, **8.4** and **8.5**.
+Version 5 supports PHP **8.5** only. For PHP 8.0 to 8.4, use version 4.
+Version 4 needs `predis/predis` 1 or 2, and Composer blocks them because of security advisories.
+So version 4 installs only from an existing `composer.lock`, or with the Composer `audit.block-insecure` setting turned off.
 
 Qless PHP can be installed via Composer:
 

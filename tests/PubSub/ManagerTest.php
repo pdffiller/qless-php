@@ -41,9 +41,7 @@ class ManagerTest extends QlessTestCase
      */
     protected $process;
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldNotAcceptOtherEvents(): void
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -52,65 +50,49 @@ class ManagerTest extends QlessTestCase
         });
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveCanceledEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_CANCELED);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveCompletedEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_COMPLETED);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveFailedEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_FAILED);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceivePoppedEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_POPPED);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveStalledEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_STALLED);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceivePutEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_PUT);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveTrackEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_TRACK);
     }
 
-    /**
-     * @test
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldReceiveUntrackEvent(): void
     {
         $this->shouldReceivedExpectedMessageType(Manager::EVENT_UNTRACK);
@@ -155,6 +137,9 @@ class ManagerTest extends QlessTestCase
         unset($pipe);
 
         proc_terminate($this->process);
+        // Without proc_close() the process can stay a child of PHPUnit. Then pcntl_wait() in the next
+        // ForkingWorker test gets its exit status, and the worker stops on the unknown PID.
+        proc_close($this->process);
         $this->process = null;
         $this->pipes = null;
     }

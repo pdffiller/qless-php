@@ -10,26 +10,25 @@ use Qless\Tests\Stubs\SignalWorker;
  *
  * @package Qless\Tests\Workers
  */
-abstract class WorkerSignalTest extends QlessTestCase
+abstract class WorkerSignalTestCase extends QlessTestCase
 {
-
     abstract protected function getWorker(): SignalWorker;
 
-    abstract public function signalDataProvider(): array;
+    abstract public static function signalDataProvider(): array;
 
     /**
-     * @test
-     * @dataProvider signalDataProvider
-     *
      * @param int $signal
      * @param string $expected
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('signalDataProvider')]
+    #[\PHPUnit\Framework\Attributes\Test]
     public function shouldHandleSignalAction(int $signal, string $expected): void
     {
         $worker = $this->getWorker();
 
         $worker->run();
 
+        self::assertNotSame(SIG_DFL, \pcntl_signal_get_handler($signal));
         \posix_kill(\posix_getpid(), $signal);
 
         self::assertEquals($expected, $worker->getLastSignalAction());

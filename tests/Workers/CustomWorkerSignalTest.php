@@ -6,10 +6,10 @@ use Qless\Jobs\Reservers\OrderedReserver;
 use Qless\Tests\Stubs\CustomSignalWorker;
 use Qless\Tests\Stubs\SignalWorker;
 
-class CustomWorkerSignalTest extends WorkerSignalTest
+class CustomWorkerSignalTest extends WorkerSignalTestCase
 {
 
-    public function signalDataProvider(): array
+    public static function signalDataProvider(): array
     {
         return [
             [\SIGTERM, 'doSigTerm'],
